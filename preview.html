@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KiwiSafe · 双屏预览台</title>
+<link rel="icon" href="mark.svg">
+<style>
+*{box-sizing:border-box}
+:root{color:#193c3a;font:16px "Segoe UI","Microsoft YaHei",sans-serif;background:#e6eeec}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column}
+header,.brand,.toggle,.jump,button,.device,.caps,.stage{display:flex;align-items:center}
+header{justify-content:space-between;gap:18px;border-bottom:1px solid #d2e2de;background:white;padding:15px clamp(18px,2.6vw,54px);flex-wrap:wrap}
+.brand{gap:9px;font-size:21px;letter-spacing:-.5px;font-weight:750}
+.brand small{font-size:15px;color:#547570;font-weight:500;border-left:1px solid #c4d7d3;margin-left:6px;padding-left:14px}
+button,select,a{font:inherit;font-size:14px;cursor:pointer}
+.toggle{border-radius:13px;background:#edf3f1;gap:3px;padding:4px}
+button{border:0;border-radius:10px;background:transparent;min-height:38px;color:#375953;gap:6px;justify-content:center;min-width:68px;padding:7px 14px;font-weight:600}
+button:hover{background:white}
+button[aria-pressed=true]{color:#fff;background:#096e61;box-shadow:0 2px 6px #27483b25}
+select,a{padding:11px 15px;border:1px solid #c8dbd6;border-radius:10px;color:#14534d;text-decoration:none;background:white}
+select{appearance:none;padding-right:36px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='M4 7l5 5 5-5' fill='none' stroke='%23074740' stroke-width='2'/%3E%3C/svg%3E") right 12px center no-repeat}
+.jump{gap:12px}
+a{background:#f7faf9;color:#087568;font-weight:bold}
+a:hover{background:#dfefeb}
+.stage{flex:1;justify-content:center;gap:clamp(18px,2.5vw,56px);padding:25px 18px 36px;align-items:center;min-width:0;overflow:hidden;background:radial-gradient(circle at 50% 10%,#f5f9f8,transparent 80%)}
+.device{flex-direction:column;gap:12px;min-width:0}
+.caps{justify-content:space-between;width:100%;color:#486661;font-size:14px;gap:12px}
+.caps span{font-variant-numeric:tabular-nums;color:#587670}
+.screen{border-radius:15px;position:relative;box-shadow:0 14px 46px #1844391c,0 0 0 1px #b9cdc8;background:white;overflow:hidden;outline:5px solid #fff}
+iframe{position:absolute;left:0;top:0;transform-origin:0 0;border:0;background:white}
+#mobile .screen{border-radius:26px;outline:6px solid #153b3c;box-shadow:0 24px 46px #17363230}
+#mobile .caps{padding:0 2px 4px}
+[hidden]{display:none!important}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #2296c3;outline-offset:3px}
+@media(max-width:960px){header{justify-content:center;gap:12px}.brand{display:none}.toggle{max-width:100%}button{min-width:55px;padding:7px}.stage{flex-wrap:wrap;gap:32px}.caps{font-size:13px}}
+@media(max-width:560px){.stage{padding:20px 12px 36px}.jump{gap:10px}button{min-width:56px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="mark.svg" alt="" width="38">KiwiSafe <small>预览台</small></div>
+  <div class="toggle" role="group" aria-label="设备尺寸">
+   <button data-mode="both">双屏</button><button data-mode="wide">桌面</button><button data-mode="tablet">平板</button><button data-mode="phone">手机</button>
+  </div>
+  <div class="jump">
+   <select id="pages" aria-label="切换预览页面">
+    <option value="home">首页</option><option value="guides">安全指南</option><option value="tools">实用工具</option><option value="numbers">求助电话</option>
+    <optgroup label="旅行工具"><option value="tool/drive">自驾安全自测</option><option value="tool/care/queenstown">皇后镇就医</option><option value="tool/pack">行李清单</option><option value="tool/card">双语急救卡</option><option value="tool/plan">行程报备</option><option value="tool/conditions">天气与路况</option></optgroup>
+    <optgroup label="专题阅读"><option value="guide/drive">自驾安全</option><option value="guide/hike">徒步与户外</option><option value="guide/care">医疗与就诊</option><option value="guide/pack">行前准备</option><option value="guide/breakdown">抛锚与事故</option><option value="guide/beach">海滩与水上安全</option><option value="guide/quake">地震与海啸</option><option value="guide/adventure">冒险活动与保险</option></optgroup>
+   </select><button id="refresh" title="重新打开所选页面">重载</button>
+   <a id="open" href="index.html" target="_blank" rel="noopener">打开网站</a>
+  </div>
+</header>
+<main class="stage">
+ <section class="device" id="desktop"><div class="caps"><b>桌面</b><span></span></div><div class="screen"><iframe title="桌面与平板版" src="index.html"></iframe></div></section>
+ <section class="device" id="mobile"><div class="caps"><b>手机</b><span></span></div><div class="screen"><iframe title="手机版" src="index.html"></iframe></div></section>
+</main>
+<script>
+const qs=s=>document.querySelector(s);
+const readMode=()=>['phone','wide','tablet','both'].includes(location.hash.slice(1))?location.hash.slice(1):'both';
+let mode=readMode();
+window.addEventListener('hashchange',()=>{mode=readMode();layout()});
+function size(frame,w,h,factor){
+ const target=qs(frame),screen=target.querySelector('.screen'),app=screen.querySelector('iframe');
+ screen.style.width=w*factor+'px';screen.style.height=h*factor+'px';
+ app.width=w;app.height=h;app.style.transform='scale('+factor+')';
+ target.querySelector('span').textContent=w+' × '+h;
+}
+function layout(){
+ const available=innerWidth-(innerWidth>=960?64:42),height=Math.max(530,innerHeight-qs('header').offsetHeight-116);
+ const dual=mode==='both',stack=dual&&innerWidth<=960;
+ const phoneRatio=Math.min(1,height/844,available/390,dual&&!stack?available*.255/390:1);
+ qs('#mobile').hidden=!dual&&mode!=='phone';
+ qs('#desktop').hidden=mode==='phone';
+ const width=mode==='tablet'?820:1440,h=mode==='tablet'?1040:960;
+ const scale=Math.min(1,(available-(dual&&!stack?390*phoneRatio+Math.min(60,innerWidth*.028):0))/width,height/h);
+ qs('#desktop b').textContent=mode==='tablet'?'平板':'桌面';
+ size('#desktop',width,h,scale);size('#mobile',390,844,phoneRatio);
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',mode===b.dataset.mode));
+}
+function openPage(){
+ const path='index.html#'+qs('#pages').value;
+ document.querySelectorAll('iframe').forEach(frame=>frame.src=path);
+ qs('#open').href=path;
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;history.replaceState(null,"","#"+mode);layout()});
+qs('#pages').onchange=openPage;qs('#refresh').onclick=openPage;
+addEventListener('resize',layout);layout();
+</script>
+</body>
+</html>
+
